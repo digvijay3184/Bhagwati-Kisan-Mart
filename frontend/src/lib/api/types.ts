@@ -10,13 +10,13 @@ export interface ApiResponse<T> {
 
 export type ProductCategory =
   | 'insecticide'
-  | 'herbicide'
   | 'fungicide'
-  | 'fertilizer'
+  | 'herbicide'
+  | 'bactericide'
+  | 'nematicide'
+  | 'pgr'
   | 'seed'
-  | 'growth_promoter'
-  | 'farm_tool'
-  | 'cattle_feed';
+  | 'fertilizer';
 
 export interface Product {
   id: string;

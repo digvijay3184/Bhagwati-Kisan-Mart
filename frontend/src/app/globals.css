@@ -150,3 +150,19 @@ body {
   font-size: 0.8125rem;
   line-height: 1.125rem;
 }
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Ensure mobile content has bottom clearance for fixed bottom navigation bar */
+@media (max-width: 767px) {
+  .mobile-nav-clearance {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
