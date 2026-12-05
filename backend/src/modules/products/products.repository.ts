@@ -1,7 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { DatabaseService } from '@database/database.service';
 import { ProductEntity } from './entities/product.entity';
-import { ProductQueryDto } from './dto/product-query.dto';
+import { ProductQueryDto, ProductSortOption } from './dto/product-query.dto';
+
+export interface ProductFilterMetadata {
+  categories: Array<{ id: string; count: number }>;
+  brands: Array<{ name: string; count: number }>;
+  priceRange: { min: number; max: number };
+  totalActive: number;
+}
 
 @Injectable()
 export class ProductsRepository {
@@ -22,8 +29,14 @@ export class ProductsRepository {
     }
 
     if (query.brand) {
-      conditions.push(`brand ILIKE $${paramIndex++}`);
-      params.push(`%${query.brand}%`);
+      if (query.brand.includes(',')) {
+        const brands = query.brand.split(',').map((b) => b.trim());
+        conditions.push(`brand = ANY($${paramIndex++})`);
+        params.push(brands);
+      } else {
+        conditions.push(`brand ILIKE $${paramIndex++}`);
+        params.push(`%${query.brand}%`);
+      }
     }
 
     if (query.search) {
@@ -34,6 +47,20 @@ export class ProductsRepository {
       paramIndex++;
     }
 
+    if (query.minPrice !== undefined && query.minPrice !== null) {
+      conditions.push(`price >= $${paramIndex++}`);
+      params.push(query.minPrice);
+    }
+
+    if (query.maxPrice !== undefined && query.maxPrice !== null) {
+      conditions.push(`price <= $${paramIndex++}`);
+      params.push(query.maxPrice);
+    }
+
+    if (query.inStockOnly === true || String(query.inStockOnly) === 'true') {
+      conditions.push('stock_qty > 0');
+    }
+
     const whereClause = conditions.join(' AND ');
 
     // 1. Count query
@@ -41,7 +68,17 @@ export class ProductsRepository {
     const countResult = await this.db.query<{ total: number }>(countSql, [...params]);
     const total = countResult.rows[0]?.total || 0;
 
-    // 2. Data query
+    // 2. Sorting clause
+    let orderBy = 'created_at DESC';
+    if (query.sortBy === ProductSortOption.PRICE_ASC) {
+      orderBy = 'price ASC, created_at DESC';
+    } else if (query.sortBy === ProductSortOption.PRICE_DESC) {
+      orderBy = 'price DESC, created_at DESC';
+    } else if (query.sortBy === ProductSortOption.NAME_ASC) {
+      orderBy = 'name ASC';
+    }
+
+    // 3. Data query
     const limit = query.limit || 20;
     const offset = query.offset || 0;
     const dataParams = [...params, limit, offset];
@@ -55,7 +92,7 @@ export class ProductsRepository {
         is_active, created_at, updated_at
       FROM products 
       WHERE ${whereClause}
-      ORDER BY created_at DESC
+      ORDER BY ${orderBy}
       LIMIT ${limitParam} OFFSET ${offsetParam}
     `;
 
@@ -63,6 +100,49 @@ export class ProductsRepository {
     return {
       items: dataResult.rows,
       total,
+    };
+  }
+
+  async getFilterMetadata(): Promise<ProductFilterMetadata> {
+    const categoriesSql = `
+      SELECT category AS id, COUNT(*)::int AS count
+      FROM products
+      WHERE is_active = true
+      GROUP BY category
+      ORDER BY count DESC
+    `;
+    const brandsSql = `
+      SELECT brand AS name, COUNT(*)::int AS count
+      FROM products
+      WHERE is_active = true
+      GROUP BY brand
+      ORDER BY count DESC, brand ASC
+    `;
+    const priceSql = `
+      SELECT 
+        COALESCE(MIN(price), 0)::float AS min_price,
+        COALESCE(MAX(price), 5000)::float AS max_price,
+        COUNT(*)::int AS total
+      FROM products
+      WHERE is_active = true
+    `;
+
+    const [catRes, brandRes, priceRes] = await Promise.all([
+      this.db.query<{ id: string; count: number }>(categoriesSql),
+      this.db.query<{ name: string; count: number }>(brandsSql),
+      this.db.query<{ min_price: number; max_price: number; total: number }>(priceSql),
+    ]);
+
+    const priceRow = priceRes.rows[0] || { min_price: 0, max_price: 5000, total: 0 };
+
+    return {
+      categories: catRes.rows,
+      brands: brandRes.rows,
+      priceRange: {
+        min: Math.floor(priceRow.min_price),
+        max: Math.ceil(priceRow.max_price),
+      },
+      totalActive: priceRow.total,
     };
   }
 
@@ -92,34 +172,5 @@ export class ProductsRepository {
     `;
     const result = await this.db.query(sql, [qty, id]);
     return (result.rowCount ?? 0) > 0;
-  }
-
-  async create(product: Partial<ProductEntity>): Promise<ProductEntity> {
-    const sql = `
-      INSERT INTO products (
-        name, category, brand, description, dosage_info,
-        price, mrp, stock_qty, hsn_code, gst_rate, image_urls, is_active
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-      RETURNING 
-        id, name, category, brand, description, dosage_info,
-        price, mrp, stock_qty, hsn_code, gst_rate, image_urls,
-        is_active, created_at, updated_at
-    `;
-    const params = [
-      product.name,
-      product.category,
-      product.brand,
-      product.description || null,
-      product.dosage_info || null,
-      product.price,
-      product.mrp,
-      product.stock_qty ?? 0,
-      product.hsn_code || null,
-      product.gst_rate ?? 0.0,
-      product.image_urls || [],
-      product.is_active ?? true,
-    ];
-    const result = await this.db.query<ProductEntity>(sql, params);
-    return result.rows[0];
   }
 }

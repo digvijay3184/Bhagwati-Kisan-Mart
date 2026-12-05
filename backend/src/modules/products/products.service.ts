@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { ProductsRepository } from './products.repository';
+import { ProductsRepository, ProductFilterMetadata } from './products.repository';
 import { ProductQueryDto } from './dto/product-query.dto';
 import { ProductResponseDto } from './dto/product-response.dto';
 import { PaginatedResult } from '@common/dto/pagination.dto';
@@ -27,6 +27,10 @@ export class ProductsService {
         totalPages,
       },
     };
+  }
+
+  async getFilters(): Promise<ProductFilterMetadata> {
+    return this.productsRepository.getFilterMetadata();
   }
 
   async getProductById(id: string): Promise<ProductResponseDto> {

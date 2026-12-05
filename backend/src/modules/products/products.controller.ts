@@ -3,6 +3,7 @@ import { ProductsService } from './products.service';
 import { ProductQueryDto } from './dto/product-query.dto';
 import { ProductResponseDto } from './dto/product-response.dto';
 import { PaginatedResult } from '@common/dto/pagination.dto';
+import { ProductFilterMetadata } from './products.repository';
 
 @Controller('products')
 export class ProductsController {
@@ -13,6 +14,11 @@ export class ProductsController {
     @Query() query: ProductQueryDto,
   ): Promise<PaginatedResult<ProductResponseDto>> {
     return this.productsService.getProducts(query);
+  }
+
+  @Get('filters')
+  async getFilters(): Promise<ProductFilterMetadata> {
+    return this.productsService.getFilters();
   }
 
   @Get(':id')
