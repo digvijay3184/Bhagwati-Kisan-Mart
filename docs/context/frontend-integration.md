@@ -121,15 +121,22 @@ npx playwright test tests/admin-flows.spec.ts
 
 A comprehensive audit was performed across all 13 in-scope screens and shared layout components against the 28 design anti-patterns, Phase 1 scope boundaries, and frontend engineering best practices.
 
-### Fixes Applied During Audit
+### Fixes Applied During Audit & Catalog Polish
 1. **Next.js `<Image>` Adoption**: Replaced raw `<img>` tags in `ProductCard.tsx`, `app/products/[id]/page.tsx`, and `app/cart/page.tsx` with Next.js `<Image>` featuring automatic optimization, sizing, and lazy loading (`next.config.ts` updated with wildcard HTTPS remote patterns).
 2. **Skeleton Loading States**: Upgraded spinner-only loading states to structured, animated skeleton loaders (`animate-pulse`) across Product Detail (`/products/[id]`), Shopping Cart (`/cart`), Order History (`/orders`), and Order Tracking (`/orders/[id]`).
 3. **Typography & Accent Cleanliness**:
    - Replaced em dash (`—`) in hero headline on `app/page.tsx` with Devanagari bullet separator (`•`).
    - Replaced multi-hue gradient banner accent on `app/profile/page.tsx` with a solid primary accent bar matching Stitch tokens.
-4. **End-to-End Test Suite Robustness**:
-   - Adjusted Playwright OTP and navigation timeouts to accommodate remote cloud database and SMS gateway latency.
-   - All 9 critical customer and admin flows pass 100%.
+4. **Enhanced Catalog Filtering & Search Polish (Option 2)**:
+   - Implemented desktop sticky sidebar on `/products` with real-time brand checkboxes and dynamic item counts from backend `GET /api/v1/products/filters`.
+   - Added interactive dual-range price slider with dynamic min/max limits.
+   - Added quick-filter chips for Western UP primary crops (`धान (Paddy)`, `गेहूँ (Wheat)`, `गन्ना (Sugarcane)`, `सरसों (Mustard)`).
+   - Created mobile slide-up filter sheet with touch-friendly ergonomics.
+   - Implemented active filter pill bar with 1-click dismiss and "सभी हटाएं (Clear all)" action.
+5. **Checkout Navigation Race Guard**:
+   - Added `isOrderPlaced = useRef(false)` guard to `app/checkout/page.tsx` preventing the empty-cart `useEffect` from routing back to `/products` when `clearCart()` executes upon successful order creation.
+6. **End-to-End Test Suite Robustness**:
+   - All 9 critical customer and admin flows pass 100% on automated Playwright test execution.
 
 ### Open Items & Architectural Recommendations
 1. **Compliance (Terms of Service & Privacy Policy)**: Links to Terms of Service and Privacy Policy are currently absent from the footer. Because this application facilitates regulated agrochemical distribution (CIB&RC compliance) and collects customer PII (phone number, village, delivery coordinates), real legal policies must be provided by Digvijay before public production deployment.

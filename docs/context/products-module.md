@@ -91,10 +91,14 @@
 - **Integration / E2E Tests:**
   - `test/products.e2e-spec.ts` (pass: `GET /api/v1/products`, `GET /api/v1/products/:id`, 404 handling, 400 validation error on invalid category)
 - **Build Status:** Clean TypeScript compilation with `nest build` (zero errors).
-- **Frontend Audit (October 2026):**
+- **Frontend Audit & Catalog Polish (October 2026):**
   - Confirmed product catalog and detail screens render authentic UP agronomic attributes, lab testing seals, and live pricing.
   - Replaced raw `<img>` tags with Next.js `<Image>` utilizing automatic optimization and lazy loading.
   - Upgraded product detail screen from spinner to structured 2-column skeleton loader (`animate-pulse`).
+  - Added dynamic query filtering endpoints:
+    - `GET /api/v1/products/filters`: Returns distinct categories with counts, active brands with live counts, and aggregate `minPrice` / `maxPrice` bounds.
+    - `GET /api/v1/products`: Enhanced query params with `minPrice`, `maxPrice`, `inStockOnly` (boolean), `brand` (supports single and comma-separated multiple brands), and `sortBy` (`price_asc`, `price_desc`, `name_asc`, `created_desc`).
+  - Fully verified with 9/9 passing Playwright end-to-end tests (`customer-flows.spec.ts` and `admin-flows.spec.ts`).
 
 ## CLEANUP
 - Verified zero dead code, zero unused imports, zero console.log debugging statements in production code.
@@ -109,6 +113,7 @@
 | Date | What changed | Why | Initiated by | Related decision/issue |
 |---|---|---|---|---|
 | 2026-10-02 | Initial scaffold, database schema v1, ProductsModule | First module in backend build sequence | Antigravity / Digvijay | PRD Section 2.3, 2.4, 2.5, 2.6 |
+| 2026-10-04 | Added dynamic catalog filtering (`GET /api/v1/products/filters`), price range bounds, multi-brand filtering, in-stock toggle, and sorting | Provide rural UP farmers high-density, ergonomic filtering and fast search polish | Digvijay | Option 2 Catalog Polish |
 
 ## OPEN_ITEMS
-- Next build sequence step: `AuthModule` (Phone/OTP flow via MSG91, Redis rate limiting, JWT issuance).
+- Marg ERP real-time inventory webhook synchronization (Phase 2).
